@@ -73,7 +73,8 @@ All secrets live in `backend/.env` — see [`backend/.env.example`](backend/.env
 | `MONGO_URL`, `DB_NAME` | MongoDB connection |
 | `JWT_SECRET` | Signs auth tokens **and** signed asset URLs |
 | `ELEVENLABS_API_KEY`, `ELEVENLABS_VOICE_ID` | Recap narration & speech-to-text |
-| `ANTHROPIC_API_KEY` | Claude, used for recap script generation |
+| `OPENROUTER_API_KEY`, `OPENROUTER_MODEL` | Claude via OpenRouter for recap script generation (takes priority if set) |
+| `ANTHROPIC_API_KEY` | Direct Anthropic API for recap generation (used when no OpenRouter key) |
 | `UPLOAD_DIR` | Where screenshots/audio/videos are stored |
 | `CORS_ORIGINS` | Comma-separated allowed origins |
 

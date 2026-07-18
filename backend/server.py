@@ -38,6 +38,8 @@ MONGO_URL = os.environ["MONGO_URL"]
 DB_NAME = os.environ["DB_NAME"]
 JWT_SECRET = os.environ["JWT_SECRET"]
 ANTHROPIC_API_KEY = os.environ.get("ANTHROPIC_API_KEY", "")
+OPENROUTER_API_KEY = os.environ.get("OPENROUTER_API_KEY", "")
+OPENROUTER_MODEL = os.environ.get("OPENROUTER_MODEL", "anthropic/claude-opus-4.8")
 ELEVENLABS_API_KEY = os.environ.get("ELEVENLABS_API_KEY", "")
 ELEVENLABS_VOICE_ID = os.environ.get("ELEVENLABS_VOICE_ID", "EXAVITQu4vr4xnSDxMaL")
 BASE_DIR = Path(__file__).resolve().parent
@@ -577,15 +579,39 @@ async def _generate_narration(captures: List[dict]) -> List[dict]:
     )
     segments = []
     try:
-        from anthropic import AsyncAnthropic
-        anthropic_client = AsyncAnthropic(api_key=ANTHROPIC_API_KEY or None)
-        resp = await anthropic_client.messages.create(
-            model="claude-sonnet-4-6",
-            max_tokens=8192,
-            system="You write short, specific, cinematic voiceover lines grounded in real page content. Output only valid JSON.",
-            messages=[{"role": "user", "content": prompt}],
-        )
-        text = "".join(b.text for b in resp.content if b.type == "text").strip()
+        system_msg = "You write short, specific, cinematic voiceover lines grounded in real page content. Output only valid JSON."
+        if OPENROUTER_API_KEY:
+            import httpx
+            async with httpx.AsyncClient(timeout=180.0) as hx:
+                r = await hx.post(
+                    "https://openrouter.ai/api/v1/chat/completions",
+                    headers={"Authorization": f"Bearer {OPENROUTER_API_KEY}"},
+                    json={
+                        "model": OPENROUTER_MODEL,
+                        "max_tokens": 8192,
+                        "messages": [
+                            {"role": "system", "content": system_msg},
+                            {"role": "user", "content": prompt},
+                        ],
+                    },
+                )
+                if r.status_code == 402:
+                    logger.error(
+                        "OPENROUTER CREDITS EXHAUSTED (402) — top up at https://openrouter.ai/credits. "
+                        "Recap will render with generic fallback narration."
+                    )
+                r.raise_for_status()
+                text = r.json()["choices"][0]["message"]["content"].strip()
+        else:
+            from anthropic import AsyncAnthropic
+            anthropic_client = AsyncAnthropic(api_key=ANTHROPIC_API_KEY or None)
+            resp = await anthropic_client.messages.create(
+                model="claude-opus-4-8",
+                max_tokens=8192,
+                system=system_msg,
+                messages=[{"role": "user", "content": prompt}],
+            )
+            text = "".join(b.text for b in resp.content if b.type == "text").strip()
         if text.startswith("```"):
             text = text.split("```", 2)[1]
             if text.lower().startswith("json"):
