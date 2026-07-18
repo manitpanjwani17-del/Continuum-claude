@@ -1,0 +1,120 @@
+{
+  "theme": "dark",
+  "brand_tone": "cinematic, quiet, confident. Think 'prestige TV intro' crossed with 'study tool a serious student would trust.'",
+  "colors": {
+    "background": {
+      "primary": "#05050A",
+      "secondary": "#0A0A16",
+      "description": "Deep indigo-black. NEVER use pure #000000. All darks must have a subtle indigo/violet tint."
+    },
+    "accents": {
+      "amber": {
+        "hex": "#FFB800",
+        "usage": "Warm amber/gold. RESERVED ONLY for the recap CTA, 'Recap Ready' states, and the glowing segment of the logo/timeline. Use sparingly to draw maximum attention."
+      },
+      "violet": {
+        "hex": "#9D4EDD",
+        "usage": "Separate violet accent exclusively for 'actively recording' states and subtle background glows."
+      }
+    },
+    "text": {
+      "primary": "#F8F8FF",
+      "secondary": "#A3A3C2",
+      "muted": "#5C5C8A"
+    },
+    "borders": {
+      "subtle": "rgba(163, 163, 194, 0.15)",
+      "focus": "rgba(255, 184, 0, 0.5)"
+    }
+  },
+  "typography": {
+    "headings": {
+      "font_family": "Oswald, Bebas Neue, or Anton",
+      "style": "Condensed, wide-tracked display typeface. Must use tracking-wide or tracking-widest for broadcast-ident character. uppercase for small labels.",
+      "sizes": {
+        "h1": "text-5xl md:text-6xl lg:text-7xl tracking-widest uppercase font-light",
+        "h2": "text-3xl md:text-5xl tracking-wide",
+        "h3": "text-2xl md:text-3xl tracking-wide"
+      }
+    },
+    "body": {
+      "font_family": "Inter or IBM Plex Sans",
+      "style": "Clean humanist sans. Left-aligned for high readability."
+    },
+    "monospace": {
+      "font_family": "JetBrains Mono, IBM Plex Mono, or Fira Code",
+      "style": "Used strictly for timestamps, session data, and code blocks."
+    }
+  },
+  "visual_enhancers": {
+    "logo_and_motif": {
+      "description": "Abstract mark built from the product's progress-timeline element. A broken arc of 3-4 short segments, one segment glowing amber mid-arc, on indigo-black ground. Implies 'picking up where you left off' (not a closed circle).",
+      "implementation": "Build this custom using SVG or pure CSS/Tailwind. DO NOT use standard icons. Re-use this motif across site header, extension icon, section dividers, loading states, and the custom video scrubber."
+    },
+    "surfaces": {
+      "glassmorphism": "Only use dark, highly saturated glass: backdrop-blur-xl bg-[#0A0A16]/80 border border-white/5.",
+      "cards": "Flat, pure geometric cards with sharp or very slightly rounded (max-rounded-md) corners. 1px subtle indigo border."
+    }
+  },
+  "component_instructions": {
+    "hero_section": {
+      "text_reveal": "Use react-bits for text reveal effects (BlurText/SplitText) on the tagline 'Never lose your train of thought.'",
+      "background": "Use Aceternity UI's spotlight/background-beam for the background ONLY. Keep it subtle and indigo-tinted.",
+      "core_visual": "Custom-build the hero's core visual moment around the indigo-black/amber-accent direction. DO NOT use default Aceternity styling for the foreground element."
+    },
+    "waitlist_section": {
+      "layout": "Magic UI's Bento Grid component.",
+      "counter": "Magic UI's Number Ticker component inside the Bento Grid for a dynamic live database counter."
+    },
+    "video_player": {
+      "scrubber": "Custom-built notched progress-timeline scrubber (reusing the brand's broken-arc logo motif). DO NOT use default HTML5 video controls. It is a cinematic experience."
+    },
+    "shadcn": {
+      "usage": "Use shadcn/ui as the foundational UI layer, but override its default 'Vercel' look to match the deep indigo-black and stark typography rules. Use pure HTML/Tailwind for structural marketing sections."
+    }
+  },
+  "layouts": {
+    "spacing": "Generous spacing. p-8, p-12, py-24. High negative space to evoke a cinematic feel.",
+    "grids": "Use 12-column grids (gap-8) for marketing sections. Use asymmetric alignments to avoid boring center-everything layouts. Waitlist bento grid should use strict tight gaps (gap-4)."
+  },
+  "motion": {
+    "scroll": "Layer GSAP + ScrollTrigger + Lenis site-wide for scroll-triggered section reveals and smooth inertia scrolling.",
+    "interactions": "Glow-on-hover for primary buttons (amber glow). Smooth count-up on waitlist.",
+    "loading": "Use the notched progress-timeline motif animating sequentially for loading states."
+  },
+  "accessibility": {
+    "motion": "Respect prefers-reduced-motion for all GSAP/Framer Motion animations.",
+    "contrast": "Ensure text contrast on the deep indigo background. Use text shadow if layered over the background beam.",
+    "focus": "Use the amber accent strictly for interactive focus states."
+  },
+  "media": {
+    "overlays": "Use heavy dark overlays (bg-black/60) on cinematic images to ensure the UI pops."
+  },
+  "image_urls": [
+    {
+      "url": "https://images.unsplash.com/photo-1618326436671-5b34383ddb75?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1NzB8MHwxfHNlYXJjaHwyfHxjaW5lbWF0aWMlMjBzdHVkZW50JTIwc3R1ZHlpbmclMjBkYXJrJTIwcm9vbXxlbnwwfHx8fDE3ODM5Nzg1MDh8MA&ixlib=rb-4.1.0&q=85",
+      "category": "Hero / Homepage Concept",
+      "description": "Cinematic shot of a student studying in a dark room. Overlay heavily with #0A0A16 to blend with background beams."
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1542903660-eedba2cda473?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAzOTB8MHwxfHNlYXJjaHwxfHxjb2RpbmclMjBuaWdodCUyMGRhcmslMjBhYnN0cmFjdHxlbnwwfHx8fDE3ODM5Nzg1MDh8MA&ixlib=rb-4.1.0&q=85",
+      "category": "How It Works / Context",
+      "description": "Abstract code on screen, useful for the '/how-it-works' or the recording state visual."
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1763510386078-e4463aa1a7d1?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1NzB8MHwxfHNlYXJjaHwzfHxjaW5lbWF0aWMlMjBzdHVkZW50JTIwc3R1ZHlpbmclMjBkYXJrJTIwcm9vbXxlbnwwfHx8fDE3ODM5Nzg1MDh8MA&ixlib=rb-4.1.0&q=85",
+      "category": "Account / Waitlist",
+      "description": "Man in beanie reading in dim light. Good narrative image for the cinematic study focus."
+    }
+  ],
+  "universal_guidelines_for_main_agent": [
+    "DO NOT output standard centered generic layouts. Use asymmetrical alignments, dynamic text sizing, and high-end cinematic spacing.",
+    "The UI must feel like a quiet, high-end tool, not a playful or overly saturated tech startup.",
+    "Absolutely NO transparent backgrounds under dropdowns or floating headers. Use deep indigo-black solid or highly saturated glassmorphism.",
+    "Do not invent placeholder images. Rely strictly on the provided unsplash URLs and custom SVG/CSS generated motifs.",
+    "Ensure all custom interactive elements (buttons, video scrubber) include `data-testid` attributes (e.g., `data-testid='recap-play-button'`).",
+    "Adhere strictly to the color rules: Amber ONLY for 'Recap Ready' and main CTAs. Violet ONLY for 'actively recording' states. Background is always deep indigo-black.",
+    "For the custom logo mark/motif, write a reusable React component utilizing SVG paths or absolutely positioned border-radius spans, NOT a rasterized image or generic Lucide icon.",
+    "Avoid generic transition:all. Apply explicit transitions (e.g., transition-transform duration-300 ease-out)."
+  ]
+}

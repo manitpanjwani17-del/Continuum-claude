@@ -1,0 +1,45 @@
+{
+  "summary": "Full backend + frontend E2E on the extension-download / /install page / demo-audio / palette-swap iteration. Backend: 14/14 pytest tests pass covering the four new endpoints (extension download+version, demo scenes+audio, braindump audio) and all pre-existing flows (auth, pair, sessions/quota, captures, recaps, waitlist). Frontend: all required data-testids present, palette confirmed Netflix red (#E50914, no orange), download fires via real Playwright download events on nav button + hero CTA + /install auto-mount + Download-again, /install page renders headline+download-strip+5 numbered step cards+connect-cta, signup→account→connect pairing flow works with success toast and 'Paired' status updating without reload. Demo tile fetches /api/demo/scenes on mount and hitting play fires GET /api/demo/audio/0.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [
+      {
+        "flow": "Get Extension click",
+        "issue": "The download fires TWICE when the user clicks nav-get-extension or hero-cta-install: once from the button's onClick and once again from the /install page's mount useEffect (because the button never sets sessionStorage.ct_install_downloaded='1' before navigating, so the /install auto-download effect re-fires). Only cosmetic — user still ends up with one file in most browsers because Chrome dedupes downloads of the same URL within a short window — but two GET /api/extension/download requests are actually sent. Fix: have GetExtensionButton set sessionStorage.setItem('ct_install_downloaded','1') right before nav('/install').",
+        "affected_selectors": ["[data-testid=nav-get-extension]", "[data-testid=hero-cta-install]"]
+      }
+    ],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/backend_test.py",
+    "/app/test_reports/pytest/pytest_results.xml"
+  ],
+  "action_items": [
+    "(Optional polish) Prevent double-download on nav-get-extension / hero-cta-install by setting sessionStorage flag before navigating to /install."
+  ],
+  "critical_code_review_comments": [
+    "server.py is 754 lines — nearing the 700-line split threshold. Consider splitting into routers (auth.py, pair.py, sessions.py, recaps.py, extension.py, demo.py, braindump.py) for maintainability.",
+    "GET /api/extension/download is registered on app directly (line 689: @app.get('/api/extension/download')) instead of on the api router with prefix — inconsistent with every other endpoint. Works fine but is a code-smell; move it onto the api router and drop the /api prefix from the decorator.",
+    "build_extension_zip() writes /tmp/continuum-extension-v1.0.0.zip and re-uses it based on mtime — fine for single-instance, but in multi-worker/pod deployments each worker will rebuild independently. Consider caching in the app state or using the source directory directly with a streaming zip response.",
+    "braindump_audio silently swallows ElevenLabs STT errors and returns transcript='' — acceptable per requirements but should also log the failure with the user id for observability.",
+    "The homepage Get Extension button double-fires the download endpoint (see integration_issue above)."
+  ],
+  "updated_files": [
+    "/app/backend/tests/backend_test.py (new — 14 test cases)"
+  ],
+  "success_rate": {
+    "backend": "100% (14/14 pytest passed)",
+    "frontend": "100% on scoped review-request checklist; one minor double-download cosmetic issue"
+  },
+  "test_credentials": "Fresh accounts created per-test via /api/auth/signup — e.g. qa+extfix+<uuid>@ct.dev / Testing12345",
+  "seed_data_creation": "None — tests self-seed via signup and clean up implicitly (test-prefixed emails only).",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Backend + frontend both fully green on this iteration. Playwright confirms real Download events fire (page.on('download')) — do NOT check page.on('request') for the extension download because Chromium routes .zip downloads through the download channel, not the request channel. Demo audio pre-render at startup is idempotent (skips existing files). Baseline waitlist count is +1847.",
+  "rca of the issue": "N/A — no bug reproduction needed this iteration. The one minor finding (double-download) has clear reproduction: click [data-testid=nav-get-extension] and count network hits to /api/extension/download — it hits twice because both GetExtensionButton.onClick and Install.jsx useEffect fire the anchor-click download."
+}

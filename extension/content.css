@@ -1,0 +1,88 @@
+#continuum-board {
+  position: fixed !important;
+  right: 20px;
+  bottom: 20px;
+  z-index: 2147483647;
+  font-family: "Manrope", "Inter", system-ui, sans-serif;
+  color: #FFFFFF;
+  user-select: none;
+}
+#ct-orb {
+  display: flex; align-items: center; gap: 10px;
+  background: rgba(13,13,13,0.92);
+  backdrop-filter: blur(14px) saturate(160%);
+  border: 1px solid #2A2A2A;
+  padding: 8px 14px 8px 10px; border-radius: 999px;
+  cursor: grab; opacity: 0.6;
+  transition: opacity .3s ease-out, transform .3s ease-out, box-shadow .3s ease-out, border-color .3s ease-out;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+}
+#ct-orb:hover { opacity: 1; transform: scale(1.03); }
+#ct-orb[data-state="recording"] { border-color: #E50914; box-shadow: 0 0 24px rgba(229,9,20,0.4); }
+#ct-orb[data-state="distraction"] { border-color: #2A2A2A; opacity: 0.3; }
+#ct-orb[data-state="milestone"] { border-color: #FFB800; box-shadow: 0 0 32px rgba(255,184,0,0.55); }
+#ct-orb.ct-flash { animation: ct-flash-anim .5s ease-out; }
+@keyframes ct-flash-anim { 0% { box-shadow: 0 0 0 0 rgba(229,9,20,.9); } 100% { box-shadow: 0 0 0 20px rgba(229,9,20,0); } }
+#ct-status { line-height: 1.1; }
+#ct-status-label { font-size: 11px; letter-spacing: 0.22em; text-transform: uppercase; color: #FFFFFF; font-weight: 700; }
+#ct-status-hint { font-size: 9.5px; letter-spacing: 0.14em; text-transform: uppercase; color: #E50914; font-weight: 600; margin-top: 2px; }
+#ct-panel {
+  position: absolute; bottom: 100%; right: 0; margin-bottom: 8px;
+  background: rgba(13,13,13,0.96); backdrop-filter: blur(16px);
+  border: 1px solid #2A2A2A; border-radius: 12px;
+  padding: 12px; min-width: 220px; opacity: 0; pointer-events: none;
+  transition: opacity .25s ease-out;
+}
+#continuum-board:hover #ct-panel { opacity: 1; pointer-events: auto; }
+.ct-row { display: flex; gap: 8px; margin-bottom: 8px; }
+.ct-row:last-child { margin-bottom: 0; }
+#ct-timer, #ct-bookmark {
+  background: #E50914; color: #FFFFFF; border: 0; padding: 8px 14px; border-radius: 999px;
+  font-family: "Manrope", sans-serif; font-weight: 700; font-size: 12px;
+  cursor: pointer; flex: 1; transition: background-color .2s ease-out;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+}
+#ct-timer:hover, #ct-bookmark:hover { background: #FF1524; }
+#ct-bookmark { flex: 0 0 auto; padding: 8px 12px; }
+#ct-subject {
+  background: #141414; color: #FFFFFF; border: 1px solid #2A2A2A;
+  padding: 6px 8px; border-radius: 6px; font-size: 12px; width: 100%;
+}
+#ct-microtext {
+  font-size: 11px; color: #9CA3AF; opacity: 0; transition: opacity .3s ease-out;
+  margin-top: 6px; line-height: 1.4;
+}
+#ct-rec-overlay {
+  position: fixed; inset: 0; background: rgba(10,10,10,0.75);
+  display: flex; align-items: center; justify-content: center; z-index: 2147483646;
+  backdrop-filter: blur(6px);
+}
+.ct-rec-inner { display: flex; flex-direction: column; align-items: center; gap: 20px; }
+.ct-rec-ring {
+  width: 96px; height: 96px; border-radius: 50%;
+  border: 3px solid #E50914; box-shadow: 0 0 60px rgba(229,9,20,0.55);
+  animation: ct-rec-pulse 1.2s ease-in-out infinite;
+}
+@keyframes ct-rec-pulse { 0%,100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.1); opacity: 0.6; } }
+.ct-rec-label {
+  font-family: "Manrope", sans-serif; color: #FFFFFF; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.24em; font-size: 12px;
+}
+#ct-perm-banner, #ct-mic-banner {
+  position: fixed; top: 20px; right: 20px; z-index: 2147483645;
+  background: rgba(13,13,13,0.98); border: 1px solid #E50914; border-radius: 12px;
+  padding: 14px 18px; max-width: 380px; font-family: "Manrope", sans-serif; color: #fff;
+  box-shadow: 0 12px 40px rgba(0,0,0,0.5);
+  display: flex;
+}
+#ct-mic-banner { top: auto; bottom: 20px; right: 20px; border-color: #FFB800; }
+#ct-mic-banner .ct-perm-inner strong { color: #FFB800; }
+#ct-mic-banner .ct-perm-inner button:first-of-type { background: #FFB800; color: #0A0A0A; }
+.ct-perm-inner { display: flex; flex-direction: column; gap: 10px; font-size: 12px; }
+.ct-perm-inner strong { color: #E50914; font-size: 13px; }
+.ct-perm-inner button {
+  background: #E50914; color: #fff; border: 0; padding: 6px 12px; border-radius: 6px;
+  font-family: "Manrope", sans-serif; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 0.14em; font-size: 10px; cursor: pointer;
+}
+.ct-perm-inner button:last-child { background: transparent; border: 1px solid #2A2A2A; color: #9CA3AF; }

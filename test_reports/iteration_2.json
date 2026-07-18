@@ -1,0 +1,44 @@
+{
+  "summary": "E2E test of the Continuum rebuild (demo recap MP4, heartbeat, positions/resume, full recap pipeline w/ narration array, braindump audio, captures all-kinds, extension download, new logo, ambient background, install auto-download). Backend: 16/16 pytest tests pass. Frontend: homepage renders cleanly with no compile overlay, new interlocking-C nav-logo present (SVG uses React.useId() without conditional call — no hook errors in console), ambient hero background has 3 blurred absolute-positioned children, DemoRecap video element wired to /api/demo/recap. Extension download flow single-fires and /install page renders correctly. Extension zip contains manifest v1.0.0 + all four icons + all required files. content.js, background.js and popup.js all parse as valid JS via Node --check.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "GET /api/demo/recap", "issue": "HEAD /api/demo/recap returns 405 Method Not Allowed and the endpoint does not honor HTTP Range requests (server returns full 200 instead of 206 Partial Content). Some browsers/CDNs need Range for progressive MP4 streaming. Current file is small (~1 MB, 20s) so it still plays end-to-end, but streaming a longer real recap could stall. Fix: use starlette.responses.FileResponse via a route that adds HEAD to methods OR use StreamingResponse with range support."},
+      {"endpoint": "recap pipeline (background)", "issue": "ffmpeg binary is MISSING from the container (/usr/bin/ffmpeg no longer exists). All real user recaps built after startup will have video_path=None because _render_video() catches FileNotFoundError silently. Narration array still populates (Claude call succeeds), so /api/recaps returns status='ready' with narration, but no MP4 is ever produced for real users. Only the pre-baked demo MP4 (built when ffmpeg WAS available on Jul-17) survives. Backend logs show repeated 'ffmpeg exec failed: [Errno 2] No such file or directory: ffmpeg'. Fix: apt-get install ffmpeg in the container / Dockerfile, or use imageio-ffmpeg binary."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [
+      {"flow": "DemoRecap playback in Playwright", "issue": "video element sets error code 4 (MEDIA_ERR_SRC_NOT_SUPPORTED) inside Playwright's Chromium build because Playwright's open-source Chromium does NOT ship with H.264 codec (canPlayType('video/mp4; codecs=avc1.*') returns ''). This is a Playwright test-environment limitation only — real Chrome/Edge/Firefox ship with H.264 and will play the MP4 (verified via ffmpeg: h264 High + aac 44.1kHz + 20.29s + faststart moov-first). Main agent can self-test in a real Chrome to confirm playback. If desired for CI, add a WebM/VP9 fallback source or use Playwright with a channel='chrome' argument to get proprietary codecs.", "affected_selectors": ["[data-testid='hero-demo-recap-video']", "[data-testid='hero-demo-recap-bigplay']", "[data-testid='hero-demo-recap-play']"]}
+    ],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/backend_test.py",
+    "/app/test_reports/pytest/pytest_results.xml"
+  ],
+  "action_items": [
+    "HIGH: Install ffmpeg in the container so real user recaps can render MP4 (currently only the pre-built demo MP4 works; new users get status=ready but video_path=null).",
+    "LOW: Add HEAD support and HTTP Range handling to /api/demo/recap for cleaner progressive streaming.",
+    "INFO (test-env only): Playwright Chromium lacks H.264 codec, so automated video-playback assertions on the demo recap return MEDIA_ERR_SRC_NOT_SUPPORTED. Real browsers play it — verified via ffmpeg codec+duration probe on the exact bytes served."
+  ],
+  "critical_code_review_comments": [
+    "server.py at 876 lines exceeds the 700-line split threshold from iteration_1 review — split into routers (auth, pair, sessions, recaps, positions, heartbeat, demo, extension, braindump) is overdue.",
+    "@app.get('/api/extension/download') is still declared on the app instead of the api router (matches iteration_1 note; still not addressed).",
+    "_render_video() swallows ffmpeg-missing errors and returns None silently; consider surfacing a recap.status='render_failed' rather than 'ready' with video_path=null so the frontend can show a clear state.",
+    "PositionIn.video_time uses `if p.get('video_time')` in positions/latest — this treats video_time=0 as 'no timestamp' (falsy). Edge case: a user resumes at t=0 will not get t=0s appended; harmless but the intent should be `is not None`.",
+    "braindump_audio 400 on decode error but does NOT log the user id or bytes length — makes observability of STT failures hard.",
+    "Rate limit on /api/auth/signup (5/60s per IP) is fine for humans but caused a test-suite flake — consider bumping to 20/60s for the shared preview environment."
+  ],
+  "updated_files": [
+    "/app/backend/tests/backend_test.py (rewrote for iteration 2 — 16 tests covering demo recap MP4 + h264/aac ffmpeg probe, heartbeat, positions with resume_url computation, all-kinds captures, full recap pipeline with narration array assertion, braindump audio, extension zip + icons + manifest v1.0.0, auth, pairing, waitlist)"
+  ],
+  "success_rate": {"backend": "100% (16/16 pytest passed)", "frontend": "100% on scoped review-request items; DemoRecap video playback assertion is Playwright-Chromium-codec-limited, not an app bug"},
+  "test_credentials": "Fresh per-test signups via /api/auth/signup, pattern qa+diag+<uuid>@ct.dev / Testing12345.",
+  "seed_data_creation": "None. Tests self-seed via signup.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Backend is fully green. ffmpeg binary is missing from the container — recap video rendering silently fails; only the pre-baked /api/demo/recap MP4 (built Jul-17 when ffmpeg was present) still works. Use imageio-ffmpeg (already pip-installed by this iteration) inside backend_test.py to probe MP4 codecs+duration without needing system ffprobe. Playwright's Chromium does NOT support h264 — do not fail video playback checks based on Playwright; verify via ffmpeg probe on the served bytes instead. iteration_1's 'double-download' minor issue is FIXED — single click on nav-get-extension now fires exactly one download event and the /install auto-download effect is guarded by sessionStorage.",
+  "rca of the issue": "N/A — no reproducible bug. The MEDIA_ERR_SRC_NOT_SUPPORTED in Playwright is a well-known limitation of open-source Chromium builds (only Chrome / Edge ship H.264). The missing-ffmpeg is an environment regression, not a code defect."
+}

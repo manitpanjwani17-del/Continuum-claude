@@ -1,0 +1,5 @@
+file '/app/backend/uploads/recaps/4d29e855-a8d3-4b33-a5e6-1b758d156bb6/seg_000.mp4'
+file '/app/backend/uploads/recaps/4d29e855-a8d3-4b33-a5e6-1b758d156bb6/seg_001.mp4'
+file '/app/backend/uploads/recaps/4d29e855-a8d3-4b33-a5e6-1b758d156bb6/seg_002.mp4'
+file '/app/backend/uploads/recaps/4d29e855-a8d3-4b33-a5e6-1b758d156bb6/seg_003.mp4'
+file '/app/backend/uploads/recaps/4d29e855-a8d3-4b33-a5e6-1b758d156bb6/seg_004.mp4'

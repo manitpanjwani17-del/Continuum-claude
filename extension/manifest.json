@@ -1,0 +1,37 @@
+{
+  "manifest_version": 3,
+  "name": "Continuum — Ambient Memory",
+  "short_name": "Continuum",
+  "version": "1.0.0",
+  "description": "Watches you study. Plays your day back tomorrow. Never lose your train of thought.",
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Continuum",
+    "default_icon": {
+      "16": "icon16.png",
+      "32": "icon32.png",
+      "48": "icon48.png",
+      "128": "icon128.png"
+    }
+  },
+  "permissions": ["storage", "tabs", "activeTab", "scripting", "alarms"],
+  "host_permissions": ["<all_urls>"],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "content_scripts": [
+    {
+      "matches": ["http://*/*", "https://*/*"],
+      "js": ["content.js"],
+      "css": ["content.css"],
+      "run_at": "document_idle"
+    }
+  ],
+  "icons": {
+    "16": "icon16.png",
+    "32": "icon32.png",
+    "48": "icon48.png",
+    "128": "icon128.png"
+  }
+}

@@ -1,0 +1,90 @@
+@import url('https://fonts.googleapis.com/css2?family=Anton&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Manrope:ital,wght@0,400;0,600;0,700;0,800;1,700;1,800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 0 0% 4%;
+    --foreground: 0 0% 100%;
+    --card: 0 0% 5%;
+    --card-foreground: 0 0% 100%;
+    --popover: 0 0% 5%;
+    --popover-foreground: 0 0% 100%;
+    --primary: 356 92% 47%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 0 0% 10%;
+    --secondary-foreground: 0 0% 100%;
+    --muted: 0 0% 10%;
+    --muted-foreground: 220 9% 65%;
+    --accent: 356 92% 47%;
+    --accent-foreground: 0 0% 100%;
+    --destructive: 0 62% 40%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 0 0% 16%;
+    --input: 0 0% 8%;
+    --ring: 356 92% 47%;
+    --radius: 0.5rem;
+  }
+  .dark { color-scheme: dark; }
+  html, body, #root { min-height: 100vh; background: #0A0A0A; }
+  body {
+    margin: 0;
+    color: #FFFFFF;
+    font-family: "Manrope", "Inter", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    background: #0A0A0A;
+  }
+  ::selection { background: #E50914; color: #FFFFFF; }
+}
+
+@layer utilities {
+  .font-condensed { font-family: "Anton", "Bebas Neue", sans-serif; letter-spacing: 0.02em; }
+  .font-display { font-family: "Manrope", "Inter", sans-serif; font-weight: 800; letter-spacing: -0.02em; }
+  .font-italic-display { font-family: "Manrope", sans-serif; font-style: italic; font-weight: 800; letter-spacing: -0.02em; }
+  .font-wordmark { font-family: "Bricolage Grotesque", "Manrope", sans-serif; font-weight: 700; letter-spacing: -0.03em; }
+  .font-mono { font-family: "JetBrains Mono", monospace; }
+  .text-body { color: #9CA3AF; line-height: 1.65; }
+  .tracked-label { text-transform: uppercase; letter-spacing: 0.22em; font-size: 11px; font-weight: 600; }
+  .accent { color: #E50914; }
+  .bg-accent-brand { background-color: #E50914; }
+  .btn-primary {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: #E50914; color: #FFFFFF;
+    padding: 14px 26px; border-radius: 999px;
+    font-weight: 700; font-size: 15px;
+    transition: background-color 200ms ease-out, transform 200ms ease-out, box-shadow 200ms ease-out;
+    box-shadow: 0 6px 24px -6px rgba(229,9,20,0.5);
+    cursor: pointer; border: 0;
+  }
+  .btn-primary:hover { background: #FF1524; transform: translateY(-1px); box-shadow: 0 10px 32px -6px rgba(229,9,20,0.7); }
+  .btn-secondary {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: transparent; color: #FFFFFF;
+    padding: 14px 26px; border-radius: 999px;
+    font-weight: 600; font-size: 15px;
+    border: 1px solid #2A2A2A;
+    transition: background-color 200ms ease-out, border-color 200ms ease-out;
+    cursor: pointer;
+  }
+  .btn-secondary:hover { background: #141414; border-color: #3A3A3A; }
+  .card-panel { background: #0D0D0D; border: 1px solid #2A2A2A; border-radius: 14px; }
+  .divider-thin { height: 1px; background: #1A1A1A; }
+  .hero-glow {
+    background:
+      radial-gradient(60% 50% at 78% 40%, rgba(229,9,20,0.14), transparent 65%),
+      radial-gradient(45% 40% at 20% 90%, rgba(229,9,20,0.06), transparent 70%);
+  }
+  .rec-dot {
+    width: 8px; height: 8px; border-radius: 999px; background: #E50914;
+    box-shadow: 0 0 0 0 rgba(229,9,20,0.6);
+    animation: rec-pulse 1.6s ease-out infinite;
+  }
+  @keyframes rec-pulse {
+    0% { box-shadow: 0 0 0 0 rgba(229,9,20,0.6); }
+    70% { box-shadow: 0 0 0 10px rgba(229,9,20,0); }
+    100% { box-shadow: 0 0 0 0 rgba(229,9,20,0); }
+  }
+}

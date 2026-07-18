@@ -1,0 +1,6 @@
+file '/app/backend/uploads/recaps/07205bb8-9fa6-4c95-80a8-b582c3ec3a60/seg_000.mp4'
+file '/app/backend/uploads/recaps/07205bb8-9fa6-4c95-80a8-b582c3ec3a60/seg_001.mp4'
+file '/app/backend/uploads/recaps/07205bb8-9fa6-4c95-80a8-b582c3ec3a60/seg_002.mp4'
+file '/app/backend/uploads/recaps/07205bb8-9fa6-4c95-80a8-b582c3ec3a60/seg_003.mp4'
+file '/app/backend/uploads/recaps/07205bb8-9fa6-4c95-80a8-b582c3ec3a60/seg_004.mp4'
+file '/app/backend/uploads/recaps/07205bb8-9fa6-4c95-80a8-b582c3ec3a60/seg_005.mp4'

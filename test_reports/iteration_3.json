@@ -1,0 +1,89 @@
+{
+  "summary": "Iteration 5 E2E test for Continuum recap pipeline. Backend: 4/5 pytest classes pass. Real Claude narration works beautifully (grounded in page_text, no bug strings). Resume field on /api/recaps appends ?t=127s correctly. Demo cap (2 max) enforcement works. Zero-capture sessions do NOT bump demos_used. Extension bundle is valid (manifest v1.0.0, 4 icons, #ct-perm-banner AND new #ct-mic-banner present in content.js, 'open-mic-settings' handler present in background.js, all 3 JS files pass node --check). Frontend Account page renders with correct data-testids. HOWEVER — the full MP4 pipeline is BROKEN in this environment: _render_video() fails on every segment because the bundled imageio-ffmpeg binary was built WITHOUT the drawtext filter (no libfreetype), while server.py:_render_video() at line ~772 unconditionally uses drawtext to burn narration text as subtitles. Every real user recap ends with status='ready' but video_path=None → RecapPlayer shows 'No recap yet — end a session to generate one' even though narration+captures+status='ready' are all populated. This blocks the ENTIRE user-visible recap feature.",
+
+  "backend_issues": {
+    "critical": [
+      {
+        "endpoint": "background: generate_recap_for_user -> _render_video (server.py L772-796)",
+        "issue": "MP4 rendering fails 100% for real user recaps because imageio-ffmpeg's bundled ffmpeg binary is compiled WITHOUT the 'drawtext' filter (no libfreetype/libass-text). ffmpeg stderr: \"[AVFilterGraph] No such filter: 'drawtext'\". All 3/3 segments per recap fail; parts=[]; _render_video returns None; recap doc is written with status='ready' + video_path=null. Reproduced 3x (React, Physics, cap-0, cap-1 users) with identical failure. Available filters in the bundled ffmpeg: subtitles (libass), ass (libass), zoompan — but NOT drawtext. Fix options: (a) apt-get install ffmpeg system-wide (previous iteration 2 recommendation), (b) rewrite _render_video to emit a temp .srt/.ass per segment and use the 'subtitles' filter instead of drawtext (works with imageio-ffmpeg out of the box), (c) drop the subtitle burn-in entirely — narration is already read aloud by ElevenLabs so subtitles are decorative.",
+        "priority": "CRITICAL"
+      },
+      {
+        "endpoint": "generate_recap_for_user (server.py L578-586)",
+        "issue": "When _render_video returns None the recap is still marked status='ready' AND demos_used is incremented, because 'success = bool(narration_segments)' only checks narration. Consequences: (1) UI misleads user — RecapPlayer.src falls back to the 'No recap yet' placeholder while status='ready', (2) user loses one of their two allowed previews for a recap they can never watch. This was flagged as a critical_code_review_comment in iteration_2 and is still not fixed. Suggested fix: `success = bool(video_path)` (or set status='render_failed' when video_path is None and do NOT increment demos_used).",
+        "priority": "HIGH"
+      }
+    ],
+    "minor": [
+      {
+        "endpoint": "_render_video error logging (server.py L790)",
+        "issue": "ffmpeg segment error log truncates stderr to first 500 chars, which almost always contains only the ffmpeg banner/build info — the actual error line ('No such filter: drawtext') is at the END of stderr. Recommend logging err.decode()[-800:] instead of err.decode()[:500] for actionable diagnostics."
+      },
+      {
+        "endpoint": "GET /api/positions (positions/latest resume URL builder, L943)",
+        "issue": "Uses truthy check `if p.get('video_time')` — video_time=0 is treated as 'no timestamp'. Same edge-case in /api/recaps at L467. Should be `if p.get('video_time') is not None`. (Carried over from iteration 2, still not fixed.)"
+      }
+    ]
+  },
+
+  "frontend_issues": {
+    "ui_bugs": [
+      {
+        "component": "RecapPlayer / Account.jsx",
+        "issue": "When recap.status='ready' but recap.video_url is null (current 100%-fail case), the account-recap-player-bigplay button is NOT rendered — the RecapPlayer falls through to the 'No recap yet — end a session to generate one' placeholder. This is misleading given the recap library card still shows 'READY · 3 CAPS' and there is a thumbnail. Ideally the UI should surface 'Recap render failed — retry' when narration exists but video_url does not.",
+        "selector": "[data-testid=account-recap-player-bigplay]",
+        "priority": "HIGH"
+      }
+    ],
+    "integration_issues": [
+      {
+        "flow": "End-to-end recap in real browser",
+        "issue": "Because the backend never produces a video_path, the Account page permanently shows 'No recap yet' for every real user, even after a successful session + Claude narration + ElevenLabs TTS. Blocks the primary user story. Root cause is backend (see critical bug above), not frontend.",
+        "affected_selectors": ["[data-testid=account-recap-player-video]", "[data-testid=account-recap-player-bigplay]", "[data-testid=account-download]"]
+      }
+    ],
+    "design_issues": []
+  },
+
+  "test_report_links": [
+    "/app/backend/tests/test_iteration_5_recap_e2e.py",
+    "/app/backend/tests/conftest.py"
+  ],
+
+  "action_items": [
+    "CRITICAL: Fix ffmpeg drawtext failure. Simplest patch: replace the drawtext filter in _render_video (server.py ~L772-776) with the 'subtitles' filter reading a temp .srt file, OR just drop the drawtext altogether — the narration is already spoken by ElevenLabs. Verify by re-running /app/backend/tests/test_iteration_5_recap_e2e.py::TestRecapE2E — the h264+aac probe and >5s duration assertions must pass.",
+    "HIGH: In generate_recap_for_user set success = bool(video_path) and mark status='render_failed' when video_path is None; do NOT $inc demos_used unless a real MP4 was produced (matches the review request's 'demos_used counter incremented only when a recap succeeds').",
+    "HIGH: In RecapPlayer / Account.jsx, surface a distinct 'Render failed' state when recap.status='ready' && !recap.video_url so the user isn't shown 'No recap yet' for a completed recap.",
+    "LOW: Log the tail (not head) of ffmpeg stderr; log ffmpeg binary path once at startup so envs where drawtext is missing are diagnosable at a glance.",
+    "LOW: Treat p.video_time==0 as a valid timestamp (use `is not None` in positions/latest and /api/recaps resume builder)."
+  ],
+
+  "critical_code_review_comments": [
+    "server.py is now 1092 lines — iteration 1 and 2 both flagged the 700-line split threshold; still not addressed. Should split into routers/{auth,pair,sessions,captures,recaps,positions,heartbeat,demo,extension,braindump}.py.",
+    "resolve_ffmpeg() picks the bundled imageio-ffmpeg silently even when it lacks required filters. Consider a startup probe (ffmpeg -filters | grep drawtext) that logs a WARNING if the required filter set is missing — makes this class of environment regression visible.",
+    "Recap document writes 'status':'ready' at L581 even when video_path is None — the frontend has no way to distinguish 'narration-only ready' from 'fully-rendered ready'. Introduce an explicit 'render_failed' or 'narration_only' status.",
+    "Download endpoint (L478) returns 401 when creds missing (via HTTPBearer) but the FastAPI HTTPBearer default sends 403 for missing/invalid; verified 401 empirically. Good.",
+    "@app.get('/api/extension/download') is still declared on the top-level app instead of the api router — noted in iteration 1 and 2, still not moved."
+  ],
+
+  "updated_files": [
+    "/app/backend/tests/test_iteration_5_recap_e2e.py (new: full E2E for review request)",
+    "/app/backend/tests/conftest.py (new: loads REACT_APP_BACKEND_URL from frontend/.env into env)"
+  ],
+
+  "success_rate": {
+    "backend": "80% (4/5 pytest classes: ExtensionBundle, DemosDoNotIncrement, ResumeField, DemoCapEnforcement PASS; RecapE2E FAIL due to drawtext-missing ffmpeg build)",
+    "frontend": "70% (Nav, account-title, account-demos-remaining='1/2', account-recap-player container, account-resume with correct ?t=127s href all present. account-recap-player-bigplay and account-download are NOT rendered because backend produced no video_url — downstream of the drawtext bug.)"
+  },
+
+  "test_credentials": "Fresh per-test signups via /api/auth/signup, pattern qa+continuum+<uuid>@ct.dev / Testing12345. All 3 signup rate-limit retries built in.",
+
+  "seed_data_creation": "None; each test class signs up its own fresh user. Approximately 5-6 real recap generations were executed against the live ElevenLabs + Claude APIs (as authorized).",
+
+  "retest_needed": true,
+  "main_agent_can_self_test": false,
+
+  "context_for_next_testing_agent": "The recap pipeline is fully wired end-to-end EXCEPT for the ffmpeg drawtext filter which is missing from the imageio-ffmpeg binary shipped in this container. Every _render_video call fails on segment 0 with 'No such filter: drawtext'. The recap doc is nevertheless written as status='ready' with video_path=null, and demos_used IS incremented (both are backend bugs — see action items). Narration is real Claude output and looks great — I saw lines like \"The useEffect cleanup pattern came into focus — returning a function to run before every re-run and on unmount.\" Zero occurrences of the old 'worked through general' bug string. To re-verify after main agent fix: re-run `pytest /app/backend/tests/test_iteration_5_recap_e2e.py -v` — TestRecapE2E::test_full_pipeline_produces_mp4 is the primary regression assert (h264+aac+duration>5s via imageio_ffmpeg probe).",
+
+  "rca of the issue": "Bug: full user recap MP4 never renders. Reproduction: signup fresh user → sessions/start → 3 captures (with page_text) → sessions/{sid}/end → poll /api/recaps → observe status='ready' but video_url=null. Root cause: server.py:_render_video (L772-776) uses ffmpeg's drawtext filter to burn subtitles onto each Ken Burns segment; resolve_ffmpeg() at L56 falls back to imageio-ffmpeg's bundled binary (system ffmpeg is not installed); the bundled binary at /root/.venv/lib/python3.11/site-packages/imageio_ffmpeg/binaries/ffmpeg-linux-aarch64-v7.0.2 is compiled WITHOUT libfreetype, so drawtext is not registered — verified via `ffmpeg -filters | grep -c drawtext` → 0. Every segment ffmpeg exits rc=8 with '[AVFilterGraph] No such filter: drawtext'. parts=[] → _render_video returns None → recap.video_path=None. Mitigation options in decreasing order of effort: (a) apt-get install ffmpeg into the container (recommended by iteration 2 too), (b) swap drawtext for the 'subtitles' filter (available in the bundled build) using a per-segment .srt file, (c) remove the burn-in text entirely — narration is already spoken by ElevenLabs so subtitles are decorative."
+}
