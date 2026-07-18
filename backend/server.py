@@ -77,7 +77,13 @@ def resolve_ffmpeg() -> str:
 
 _FFMPEG_BIN: Optional[str] = None
 
-client = AsyncIOMotorClient(MONGO_URL)
+# Atlas (mongodb+srv) requires TLS; on some systems Python can't find the
+# system CA bundle, so point at certifi's explicitly.
+_mongo_kwargs: Dict[str, Any] = {}
+if "mongodb.net" in MONGO_URL or MONGO_URL.startswith("mongodb+srv"):
+    import certifi
+    _mongo_kwargs["tlsCAFile"] = certifi.where()
+client = AsyncIOMotorClient(MONGO_URL, **_mongo_kwargs)
 db = client[DB_NAME]
 
 app = FastAPI(title="Continuum API")
