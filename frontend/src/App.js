@@ -1,6 +1,6 @@
 import React from "react";
 import "@/App.css";
-import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider, useAuth } from "@/lib/auth";
 import { Toaster } from "sonner";
 import Home from "@/pages/Home";
@@ -12,7 +12,6 @@ import HowItWorks from "@/pages/HowItWorks";
 import Features from "@/pages/Features";
 import LiveRecap from "@/pages/LiveRecap";
 import Install from "@/pages/Install";
-import AuthCallback from "@/pages/AuthCallback";
 
 const Protected = ({ children }) => {
   const { user, loading } = useAuth();
@@ -21,13 +20,7 @@ const Protected = ({ children }) => {
   return children;
 };
 
-// Detect Emergent Google Auth's session_id fragment SYNCHRONOUSLY during
-// render so we exchange it before ProtectedRoute or AuthProvider run their
-// checks. Prevents the race where /auth/me is called before JWT exists.
 function AppRouter() {
-  const location = useLocation();
-  const hash = location.hash || (typeof window !== "undefined" ? window.location.hash : "");
-  if (hash.includes("session_id=")) return <AuthCallback />;
   return (
     <Routes>
       <Route path="/" element={<Home />} />
@@ -37,7 +30,6 @@ function AppRouter() {
       <Route path="/how-it-works" element={<HowItWorks />} />
       <Route path="/features" element={<Features />} />
       <Route path="/live-recap" element={<LiveRecap />} />
-      <Route path="/auth/callback" element={<AuthCallback />} />
       <Route path="/install" element={<Install />} />
       <Route path="/connect" element={<Protected><Connect /></Protected>} />
       <Route path="/account" element={<Protected><Account /></Protected>} />

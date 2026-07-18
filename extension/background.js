@@ -3,7 +3,9 @@
 // Distraction detection uses per-tab captured page context for the return
 // micro-recap. Positions relayed to backend continuously for resume.
 
-const API_BASE = "https://session-replay-1.preview.emergentagent.com/api";
+// Backend API base. Point at your deployed backend before shipping the
+// extension zip (users keep hitting whatever URL is baked in here).
+const API_BASE = "http://localhost:8001/api";
 
 const BLOCKLIST = [
   "tiktok.com", "instagram.com", "twitter.com", "x.com", "netflix.com",

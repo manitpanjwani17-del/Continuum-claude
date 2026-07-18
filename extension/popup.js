@@ -16,7 +16,7 @@ async function refresh() {
   content.innerHTML = `
     <p class="status">Pair with your account</p>
     <div class="code">${r.code || "······"}</div>
-    <p>Sign in on <a href="https://session-replay-1.preview.emergentagent.com/connect" target="_blank">continuum.app/connect</a> and enter this code.</p>
+    <p>Sign in on <a href="http://localhost:3000/connect" target="_blank">continuum.app/connect</a> and enter this code.</p>
     <button id="refresh">Refresh status</button>
   `;
   $("#refresh").onclick = refresh;

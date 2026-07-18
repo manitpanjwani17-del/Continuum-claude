@@ -19,7 +19,6 @@ from pathlib import Path
 from typing import List, Optional, Dict, Any
 
 import bcrypt
-import httpx
 import jwt
 from dotenv import load_dotenv
 from fastapi import FastAPI, APIRouter, Depends, HTTPException, Request, status, BackgroundTasks
@@ -38,17 +37,18 @@ logger = logging.getLogger("continuum")
 MONGO_URL = os.environ["MONGO_URL"]
 DB_NAME = os.environ["DB_NAME"]
 JWT_SECRET = os.environ["JWT_SECRET"]
-EMERGENT_LLM_KEY = os.environ.get("EMERGENT_LLM_KEY", "")
+ANTHROPIC_API_KEY = os.environ.get("ANTHROPIC_API_KEY", "")
 ELEVENLABS_API_KEY = os.environ.get("ELEVENLABS_API_KEY", "")
 ELEVENLABS_VOICE_ID = os.environ.get("ELEVENLABS_VOICE_ID", "EXAVITQu4vr4xnSDxMaL")
-UPLOAD_DIR = Path(os.environ.get("UPLOAD_DIR", "/app/backend/uploads"))
+BASE_DIR = Path(__file__).resolve().parent
+UPLOAD_DIR = Path(os.environ.get("UPLOAD_DIR", str(BASE_DIR / "uploads")))
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 (UPLOAD_DIR / "screenshots").mkdir(exist_ok=True)
 (UPLOAD_DIR / "audio").mkdir(exist_ok=True)
 (UPLOAD_DIR / "recaps").mkdir(exist_ok=True)
 DEMO_DIR = UPLOAD_DIR / "demo"
 DEMO_DIR.mkdir(exist_ok=True)
-EXTENSION_DIR = Path("/app/extension")
+EXTENSION_DIR = Path(os.environ.get("EXTENSION_DIR", str(BASE_DIR.parent / "extension")))
 EXTENSION_VERSION = "1.0.0"
 EXTENSION_ZIP_PATH = Path("/tmp/continuum-extension-v1.0.0.zip")
 
@@ -223,59 +223,6 @@ async def login(body: LoginIn, request: Request):
     if not u or not u.get("password_hash") or not verify_password(body.password, u["password_hash"]):
         raise HTTPException(401, "Invalid credentials")
     return {"token": issue_jwt(u["id"]), "user": {"id": u["id"], "email": u["email"], "demos_used": u.get("demos_used", 0)}}
-
-
-# ---------------------------- Google (Emergent Auth) ----------------------------
-
-class GoogleSessionIn(BaseModel):
-    session_id: str
-
-
-@api.post("/auth/google/session")
-async def auth_google_session(body: GoogleSessionIn, request: Request):
-    """Exchange an Emergent Auth session_id (returned from the OAuth redirect
-    fragment) for a Continuum JWT. Upserts the Google user in Mongo so
-    subsequent /api/* calls behave identically to an email/password user."""
-    rate_limit(f"google:{request.client.host}", 20, 60)
-    # REMINDER: DO NOT HARDCODE THE URL, OR ADD ANY FALLBACKS OR REDIRECT URLS, THIS BREAKS THE AUTH
-    async with httpx.AsyncClient(timeout=10.0) as hx:
-        try:
-            r = await hx.get(
-                "https://demobackend.emergentagent.com/auth/v1/env/oauth/session-data",
-                headers={"X-Session-ID": body.session_id},
-            )
-        except Exception as e:
-            logger.warning(f"Emergent session-data call failed: {e}")
-            raise HTTPException(502, "Auth provider unreachable")
-    if r.status_code != 200:
-        raise HTTPException(401, "Invalid Google session")
-    data = r.json()
-    email = (data.get("email") or "").lower()
-    if not email:
-        raise HTTPException(400, "Missing email from provider")
-    name = data.get("name") or ""
-    picture = data.get("picture") or ""
-    provider_id = data.get("id") or ""
-
-    existing = await db.users.find_one({"email": email})
-    if existing:
-        uid = existing["id"]
-        await db.users.update_one({"id": uid}, {"$set": {
-            "google_id": provider_id, "name": name or existing.get("name"),
-            "picture": picture or existing.get("picture"),
-            "last_login_at": now_iso(),
-        }})
-    else:
-        uid = make_id()
-        await db.users.insert_one({
-            "id": uid, "email": email, "name": name, "picture": picture,
-            "google_id": provider_id, "password_hash": "",
-            "demos_used": 0, "created_at": now_iso(),
-        })
-    return {
-        "token": issue_jwt(uid),
-        "user": {"id": uid, "email": email, "name": name, "picture": picture, "demos_used": (existing or {}).get("demos_used", 0)},
-    }
 
 
 @api.get("/auth/me")
@@ -630,15 +577,15 @@ async def _generate_narration(captures: List[dict]) -> List[dict]:
     )
     segments = []
     try:
-        from emergentintegrations.llm.chat import LlmChat, UserMessage
-        chat = LlmChat(
-            api_key=EMERGENT_LLM_KEY,
-            session_id=f"recap-{make_id()}",
-            system_message="You write short, specific, cinematic voiceover lines grounded in real page content. Output only valid JSON.",
-        ).with_model("anthropic", "claude-sonnet-4-6")
-        resp = await chat.send_message(UserMessage(text=prompt))
-        text = resp if isinstance(resp, str) else str(resp)
-        text = text.strip()
+        from anthropic import AsyncAnthropic
+        anthropic_client = AsyncAnthropic(api_key=ANTHROPIC_API_KEY or None)
+        resp = await anthropic_client.messages.create(
+            model="claude-sonnet-4-6",
+            max_tokens=8192,
+            system="You write short, specific, cinematic voiceover lines grounded in real page content. Output only valid JSON.",
+            messages=[{"role": "user", "content": prompt}],
+        )
+        text = "".join(b.text for b in resp.content if b.type == "text").strip()
         if text.startswith("```"):
             text = text.split("```", 2)[1]
             if text.lower().startswith("json"):

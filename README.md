@@ -60,6 +60,8 @@ yarn start
 2. **Load unpacked** → select the `extension/` folder.
 3. Click the Continuum icon, grab your pairing code, and enter it at `/connect` in the web app.
 
+The extension's backend URL is baked in at `extension/background.js` (`API_BASE`, defaults to `http://localhost:8001/api`) and the pairing link in `extension/popup.js`. When deploying, sweep both to your production domain, bump `EXTENSION_VERSION` in `backend/server.py`, and redistribute the zip.
+
 (Or, with the app running, use the in-app **Get Extension** button — the backend serves the extension as a zip at `GET /api/extension/download`.)
 
 ## Configuration
@@ -71,7 +73,7 @@ All secrets live in `backend/.env` — see [`backend/.env.example`](backend/.env
 | `MONGO_URL`, `DB_NAME` | MongoDB connection |
 | `JWT_SECRET` | Signs auth tokens **and** signed asset URLs |
 | `ELEVENLABS_API_KEY`, `ELEVENLABS_VOICE_ID` | Recap narration & speech-to-text |
-| `EMERGENT_LLM_KEY` | LLM used for recap script generation |
+| `ANTHROPIC_API_KEY` | Claude, used for recap script generation |
 | `UPLOAD_DIR` | Where screenshots/audio/videos are stored |
 | `CORS_ORIGINS` | Comma-separated allowed origins |
 

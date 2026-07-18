@@ -8,12 +8,6 @@ export const AuthProvider = ({ children }) => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // CRITICAL: if returning from Emergent OAuth, skip /auth/me check —
-    // AuthCallback will exchange the session_id and set the JWT first.
-    if (typeof window !== "undefined" && window.location.hash?.includes("session_id=")) {
-      setLoading(false);
-      return;
-    }
     (async () => {
       const t = localStorage.getItem("continuum_token");
       if (!t) { setLoading(false); return; }
